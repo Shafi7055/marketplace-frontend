@@ -131,12 +131,46 @@ function Stats({ endpoint }) {
 
 function Dashboard({ user }) {
   const [orders,setOrders]=useState([]);
-  useEffect(()=>{api.get("/orders/mine").then(r=>setOrders(r.data)).catch(()=>setOrders([]));},[]);
+  const [managers,setManagers]=useState([]);
+  const [transactions,setTransactions]=useState([]);
+  const [products,setProducts]=useState([]);
+  const [tab,setTab]=useState("overview");
+  const [product,setProduct]=useState({name:"",description:"",image:"",category:"Vegetables",unit:"1 kg",price:"",discountedPrice:"",stock:""});
+  const [message,setMessage]=useState("");
   const admin=user?.role==="admin";
   const manager=user?.role==="manager";
-  return <section className="dashboard"><div className="dash-head"><div><small>{admin?"Administration":manager?"Store operations":"My account"}</small><h1>{admin?"Admin dashboard":manager?"Manager dashboard":"Customer dashboard"}</h1></div></div>
-    <Stats endpoint={admin?"/dashboard/admin":manager?"/dashboard/manager":"/orders/mine"}/>
-    <h2>Orders</h2>{orders.length?<div className="table-wrap"><table><thead><tr><th>Order</th><th>Store</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead><tbody>{orders.map(o=><tr key={o._id}><td>{o.orderNumber}</td><td>{o.store?.name || "—"}</td><td>{money(o.total)}</td><td>{o.paymentStatus}</td><td>{o.status}</td></tr>)}</tbody></table></div>:<div className="empty">No orders placed yet.</div>}
+
+  const load=()=>{
+    api.get("/orders/mine").then(r=>setOrders(r.data)).catch(()=>setOrders([]));
+    if(admin){api.get("/admin/managers").then(r=>setManagers(r.data)).catch(()=>setManagers([]));api.get("/admin/transactions").then(r=>setTransactions(r.data)).catch(()=>setTransactions([]));}
+    if(manager){api.get("/products/manager/mine").then(r=>setProducts(r.data)).catch(()=>setProducts([]));}
+  };
+  useEffect(load,[]);
+
+  const toggleManager=async id=>{
+    const managerItem=managers.find(m=>m._id===id);
+    await api.patch(`/admin/managers/${id}/status`,{active:!managerItem.active});
+    load();
+  };
+  const updateOrder=async (id,status)=>{await api.patch(`/orders/${id}/status`,{status});load();};
+  const cancelOrder=async id=>{await api.patch(`/orders/${id}/cancel`);load();};
+  const saveProduct=async e=>{
+    e.preventDefault();setMessage("");
+    try{await api.post("/products",{...product,price:Number(product.price),discountedPrice:Number(product.discountedPrice)||undefined,stock:Number(product.stock)});setMessage("Product added");setProduct({name:"",description:"",image:"",category:"Vegetables",unit:"1 kg",price:"",discountedPrice:"",stock:""});load();}
+    catch(error){setMessage(error.message||"Could not add product");}
+  };
+  const deleteProduct=async id=>{await api.delete(`/products/${id}`);load();};
+
+  const ordersTable=(canCancel=false,canUpdate=false)=><div className="table-wrap"><table><thead><tr><th>Order</th><th>Store</th><th>Total</th><th>Payment</th><th>Status</th><th></th></tr></thead><tbody>{orders.map(o=><tr key={o._id}><td>{o.orderNumber}</td><td>{o.store?.name||"—"}</td><td>{money(o.total)}</td><td>{o.paymentStatus}</td><td>{o.status}</td><td>{canCancel&&["Pending","Processing"].includes(o.status)&&<button onClick={()=>cancelOrder(o._id)}>Cancel</button>}{canUpdate&&<select defaultValue={o.status} onChange={e=>updateOrder(o._id,e.target.value)}>{["Pending","Processing","Confirm","Ready for Delivery","Out for Delivery","Delivered","Cancelled"].map(s=><option key={s}>{s}</option>)}</select>}</td></tr>)}</tbody></table></div>;
+
+  return <section className="dashboard">
+    <div className="dash-head"><small>{admin?"Administration":manager?"Store operations":"My account"}</small><h1>{admin?"Admin dashboard":manager?"Manager dashboard":"Customer dashboard"}</h1></div>
+    <div className="dashboard-tabs">{["overview","orders",...(admin?["managers","transactions"]:manager?["products"]:[])].map(t=><button className={tab===t?"active":""} onClick={()=>setTab(t)} key={t}>{t}</button>)}</div>
+    {tab==="overview"&&<><Stats endpoint={admin?"/dashboard/admin":manager?"/dashboard/manager":"/orders/mine"}/><h2>Recent orders</h2>{orders.length?ordersTable(!admin&&!manager,manager):<div className="empty">No orders yet.</div>}</>}
+    {tab==="orders"&&<>{orders.length?ordersTable(!admin&&!manager,manager):<div className="empty">No orders yet.</div>}</>}
+    {tab==="managers"&&<div className="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Action</th></tr></thead><tbody>{managers.map(m=><tr key={m._id}><td>{m.name}</td><td>{m.email}</td><td>{m.active?"Active":"Inactive"}</td><td><button onClick={()=>toggleManager(m._id)}>{m.active?"Deactivate":"Activate"}</button></td></tr>)}</tbody></table></div>}
+    {tab==="transactions"&&<div className="table-wrap"><table><thead><tr><th>Transaction</th><th>Order</th><th>Customer</th><th>Amount</th><th>Status</th></tr></thead><tbody>{transactions.map(t=><tr key={t._id}><td>{t.transactionId||"—"}</td><td>{t.orderNumber}</td><td>{t.customer?.name||"—"}</td><td>{money(t.total)}</td><td>{t.paymentStatus}</td></tr>)}</tbody></table></div>}
+    {tab==="products"&&<><h2>My store products</h2><div className="grid manager-products">{products.map(p=><article className="product-card" key={p._id}><img src={p.image} alt={p.name}/><div className="product-body"><h3>{p.name}</h3><p>{p.stock} {p.unit} · {money(p.discountedPrice||p.price)}</p><button onClick={()=>deleteProduct(p._id)}>Delete</button></div></article>)}</div><h2>Add product</h2>{message&&<div className="alert">{message}</div>}<form className="product-form" onSubmit={saveProduct}>{Object.entries({name:"Product name",description:"Description",image:"Image URL",category:"Category",unit:"Unit",price:"Price",discountedPrice:"Discounted price",stock:"Stock"}).map(([key,label])=><input required={["name","category","unit","price","stock"].includes(key)} key={key} value={product[key]} placeholder={label} onChange={e=>setProduct({...product,[key]:e.target.value})}/>)}<button>Add product</button></form></>}
   </section>;
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Leaf, ShoppingCart, Menu, Search, Minus, Plus, Trash2, Bot, Send } from "lucide-react";

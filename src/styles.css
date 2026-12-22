@@ -41,3 +41,16 @@
 .product-card:hover{
   box-shadow:0 18px 38px rgba(19,53,39,.12);
 }
+.navlinks a,
+.navlinks button,
+.menu{
+  transition:color .18s ease, transform .18s ease, background-color .18s ease;
+}
+.navlinks a:hover,
+.navlinks button:hover{color:var(--green)}
+.menu:focus-visible,
+.navlinks a:focus-visible,
+.navlinks button:focus-visible{
+  outline:3px solid rgba(223,140,19,.35);
+  outline-offset:3px;
+}

@@ -21,7 +21,7 @@ function Navbar({ user, cartCount }) {
   return <nav className={`navbar${scrolled ? " scrolled" : ""}`}>
     <Link className="brand" to="/"><Leaf /> GreenBasket</Link>
     <button className="menu" onClick={() => setOpen(!open)} aria-label="Menu"><Menu /></button>
-    <div className={`navlinks ${open ? "open" : ""}`}>
+    <div className={`navlinks ${open ? "open" : ""}`} onClick={() => setOpen(false)}>
       <Link to="/">Home</Link><Link to="/shop">Shop</Link>
       {user ? <><Link to={user.role === "admin" ? "/admin" : user.role === "manager" ? "/manager" : "/customer"}>Dashboard</Link><button className="link" onClick={logout}>Logout</button></> : <><Link to="/login">Login</Link><Link className="nav-register" to="/register">Register</Link></>}
       <Link className="cart-link" to="/cart"><ShoppingCart /><span>{cartCount}</span></Link>

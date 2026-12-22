@@ -45,6 +45,15 @@ button:not(:disabled):active,.primary:active,.outline:active{
 }
 table tbody tr{transition:background-color .18s ease}
 table tbody tr:hover{background:#f7faf8}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    scroll-behavior:auto!important;
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.01ms!important;
+  }
+}
 .dashboard-tabs{display:flex;gap:.5rem;margin:24px 0;flex-wrap:wrap}.dashboard-tabs button{border:1px solid #cadbd1;background:white;padding:.55rem .8rem;border-radius:8px;text-transform:capitalize}.dashboard-tabs button.active{background:var(--green);color:white}.product-form{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;background:white;padding:20px;border-radius:14px}.product-form input{padding:.8rem;border:1px solid #d4ded8;border-radius:8px}.product-form button{grid-column:1/-1}.manager-products{grid-template-columns:repeat(3,1fr);margin-bottom:30px}.manager-products img{height:150px}.manager-products button,td button{border:0;background:#edf3ef;padding:.45rem .65rem;border-radius:7px;cursor:pointer}@media(max-width:600px){.product-form{grid-template-columns:1fr}.manager-products{grid-template-columns:1fr}}
 
 .navbar{

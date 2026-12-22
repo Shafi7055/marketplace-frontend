@@ -9,9 +9,16 @@ const storedUser = () => { try { return JSON.parse(localStorage.getItem("gb_user
 
 function Navbar({ user, cartCount }) {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const navigate = useNavigate();
+  useEffect(() => {
+    const updateNavbar = () => setScrolled(window.scrollY > 24);
+    updateNavbar();
+    window.addEventListener("scroll", updateNavbar, { passive: true });
+    return () => window.removeEventListener("scroll", updateNavbar);
+  }, []);
   const logout = () => { localStorage.removeItem("gb_token"); localStorage.removeItem("gb_user"); navigate("/login"); window.location.reload(); };
-  return <nav className="navbar">
+  return <nav className={`navbar${scrolled ? " scrolled" : ""}`}>
     <Link className="brand" to="/"><Leaf /> GreenBasket</Link>
     <button className="menu" onClick={() => setOpen(!open)} aria-label="Menu"><Menu /></button>
     <div className={`navlinks ${open ? "open" : ""}`}>

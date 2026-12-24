@@ -57,9 +57,9 @@ function Home({ add }) {
   const [products, setProducts] = useState(demoProducts);
   const [heroIndex,setHeroIndex]=useState(0);
   const heroSlides=[
-    {eyebrow:"Freshness delivered",title:"Groceries that make every day better.",description:"Shop quality produce and everyday essentials from trusted local stores.",image:"https://images.unsplash.com/photo-1542838132-92c53300491e",accent:"100% fresh picks"},
-    {eyebrow:"Seasonal savings",title:"Fill every basket for less.",description:"Discover everyday value, weekly specials, and quality groceries in one place.",image:"https://images.unsplash.com/photo-1543168256-418811576931",accent:"Save on weekly essentials"},
-    {eyebrow:"From store to doorstep",title:"Fresh groceries, delivered with care.",description:"Choose from trusted stores and get your household favourites brought home.",image:"https://images.unsplash.com/photo-1542838132-92c53300491e",accent:"Fast local delivery"}
+    {eyebrow:"Fresh from trusted stores",title:"Good groceries, made simple.",description:"Shop seasonal produce and everyday essentials from local stores you can trust.",image:"https://images.unsplash.com/photo-1542838132-92c53300491e",accent:"Fresh produce",meta:"Picked for quality"},
+    {eyebrow:"Everyday value",title:"Your weekly basket, thoughtfully priced.",description:"Find dependable staples, current offers, and everything for the week's meals.",image:"https://images.unsplash.com/photo-1543168256-418811576931",accent:"Weekly essentials",meta:"Better value, less effort"},
+    {eyebrow:"Local delivery",title:"From neighbourhood stores to your door.",description:"Browse nearby groceries and enjoy convenient delivery on your schedule.",image:"https://images.unsplash.com/photo-1606787366850-de6330128bfc",accent:"Convenient delivery",meta:"Fresh and carefully packed"}
   ];
   useEffect(() => { api.get("/products?limit=8").then(r => setProducts(r.data.products?.length ? r.data.products : demoProducts)).catch(() => setProducts(demoProducts)); }, []);
   useEffect(() => {
@@ -72,17 +72,24 @@ function Home({ add }) {
       <AnimatePresence mode="wait">
         <motion.div className="hero-slide" key={heroIndex} initial={{ opacity:0, x:55 }} animate={{ opacity:1, x:0 }} exit={{ opacity:0, x:-55 }} transition={{ duration:.55,ease:"easeOut" }}>
           <motion.div className="hero-copy" initial={{ opacity:0,y:22 }} animate={{ opacity:1,y:0 }} transition={{ delay:.12 }}>
-            <span className="eyebrow">{slide.eyebrow}</span><h1>{slide.title}</h1><p>{slide.description}</p><Link className="primary" to="/shop">Shop now</Link>
+            <span className="hero-eyebrow">{slide.eyebrow}</span>
+            <h1>{slide.title}</h1>
+            <p>{slide.description}</p>
+            <div className="hero-actions"><Link className="primary" to="/shop">Shop groceries</Link><Link className="hero-secondary" to="/shop">View offers</Link></div>
+            <div className="hero-trust"><span>Freshly sourced</span><i/><span>Secure checkout</span><i/><span>Local delivery</span></div>
           </motion.div>
-          <motion.div className="hero-image" animate={{ scale:[1,1.025,1] }} transition={{ duration:6,repeat:Infinity }}>
+          <motion.div className="hero-image" initial={{opacity:0,scale:.98}} animate={{opacity:1,scale:1}} transition={{duration:.65}}>
             <img src={slide.image} alt="Fresh groceries"/>
-            <span>{slide.accent}</span>
+            <div className="hero-image-note"><small>{slide.accent}</small><strong>{slide.meta}</strong></div>
           </motion.div>
         </motion.div>
       </AnimatePresence>
-      <button className="hero-arrow hero-prev" onClick={()=>setHeroIndex(index=>(index-1+heroSlides.length)%heroSlides.length)} aria-label="Previous slide"><ChevronLeft/></button>
-      <button className="hero-arrow hero-next" onClick={()=>setHeroIndex(index=>(index+1)%heroSlides.length)} aria-label="Next slide"><ChevronRight/></button>
-      <div className="hero-dots">{heroSlides.map((_,index)=><button key={index} className={heroIndex===index?"active":""} onClick={()=>setHeroIndex(index)} aria-label={`Show slide ${index+1}`}/>)}</div>
+      <div className="hero-controls">
+        <button onClick={()=>setHeroIndex(index=>(index-1+heroSlides.length)%heroSlides.length)} aria-label="Previous slide"><ChevronLeft/></button>
+        <span>0{heroIndex+1} <b>/ 0{heroSlides.length}</b></span>
+        <button onClick={()=>setHeroIndex(index=>(index+1)%heroSlides.length)} aria-label="Next slide"><ChevronRight/></button>
+      </div>
+      <div className="hero-progress">{heroSlides.map((_,index)=><button key={index} className={heroIndex===index?"active":""} onClick={()=>setHeroIndex(index)} aria-label={`Show slide ${index+1}`}><span/></button>)}</div>
     </header>
     <section><div className="section-title"><div><small>Marketplace</small><h2>Featured groceries</h2></div><Link to="/shop">Explore all →</Link></div>
       {products.length ? <div className="grid">{products.map(p => <ProductCard key={p._id} product={p} add={add}/>)}</div> : <div className="empty">No featured products yet.</div>}

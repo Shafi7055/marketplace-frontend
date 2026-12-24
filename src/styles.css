@@ -88,61 +88,65 @@ table tbody tr:hover{background:#f7faf8}
 }
 .slider-hero{
   position:relative;
-  min-height:520px;
+  min-height:560px;
   padding:0;
-  background:#eaf5ee;
+  margin:28px 5%;
+  border-radius:22px;
+  background:#edf4ef;
+  box-shadow:none;
 }
 .hero-slide{
   width:100%;
-  min-height:520px;
+  min-height:560px;
   display:grid;
-  grid-template-columns:1.25fr .75fr;
+  grid-template-columns:minmax(0,1fr) minmax(380px,.78fr);
   align-items:center;
-  gap:3%;
-  padding:6%;
+  gap:5%;
+  padding:64px 7%;
 }
-.hero-copy{max-width:760px}
+.hero-copy{max-width:650px}
+.hero-eyebrow{display:block;color:#bd7615;font-size:.76rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;margin-bottom:18px}
+.hero-copy h1{max-width:620px;font-size:clamp(3.2rem,5.2vw,5.3rem);letter-spacing:-.045em}
+.hero-copy p{font-size:1.08rem;line-height:1.65;max-width:560px}
+.hero-actions{display:flex;align-items:center;gap:20px;margin-top:28px}
+.hero-actions .primary{padding:.9rem 1.35rem}
+.hero-secondary{font-weight:700;border-bottom:1px solid #7b9186;padding-bottom:3px}
+.hero-trust{display:flex;align-items:center;gap:10px;margin-top:34px;color:#617069;font-size:.78rem;font-weight:700}
+.hero-trust i{width:3px;height:3px;border-radius:50%;background:#9baa9f}
 .hero-image{
   width:100%;
-  height:360px;
-  border-radius:28px;
+  height:430px;
+  border-radius:18px;
   overflow:hidden;
   position:relative;
-  box-shadow:0 24px 55px rgba(19,53,39,.18);
+  box-shadow:0 18px 50px rgba(19,53,39,.16);
 }
 .hero-image img{width:100%;height:100%;object-fit:cover}
-.hero-image::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(19,53,39,.55))}
-.hero-image span{position:absolute;z-index:1;left:22px;bottom:18px;color:white;font-weight:800}
-.hero-arrow{
-  position:absolute;
-  top:50%;
-  transform:translateY(-50%);
-  width:44px;
-  height:44px;
-  border-radius:50%;
-  border:0;
-  background:rgba(255,255,255,.92);
-  color:var(--dark);
-  display:grid;
-  place-items:center;
-  box-shadow:0 8px 24px rgba(19,53,39,.16);
-  z-index:3;
-}
-.hero-prev{left:18px}.hero-next{right:18px}
-.hero-dots{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:3}
-.hero-dots button{width:9px;height:9px;padding:0;border-radius:50%;border:0;background:rgba(19,53,39,.28)}
-.hero-dots button.active{width:28px;border-radius:999px;background:var(--green)}
+.hero-image-note{position:absolute;right:14px;bottom:14px;width:190px;padding:14px 16px;background:rgba(255,255,255,.94);border-radius:12px;display:grid;box-shadow:0 8px 24px rgba(19,53,39,.12)}
+.hero-image-note small{color:#6d7d75;text-transform:uppercase;letter-spacing:.1em}
+.hero-image-note strong{font-size:.92rem;margin-top:3px}
+.hero-controls{position:absolute;right:24px;bottom:20px;display:flex;align-items:center;gap:12px;z-index:3}
+.hero-controls button{width:38px;height:38px;border:1px solid #cad8cf;border-radius:50%;background:rgba(255,255,255,.88);color:var(--dark);display:grid;place-items:center}
+.hero-controls span{font-size:.78rem;font-weight:800;color:var(--dark)}
+.hero-controls span b{color:#93a198}
+.hero-progress{position:absolute;left:7%;bottom:25px;width:230px;display:flex;gap:5px;z-index:3}
+.hero-progress button{height:3px;flex:1;padding:0;border:0;background:#cad8cf}
+.hero-progress button span{display:block;height:100%;width:0;background:var(--green);transition:width .35s}
+.hero-progress button.active span{width:100%}
 @media(max-width:900px){
-  .hero-slide{grid-template-columns:1fr;gap:20px;padding:60px 55px 45px}
-  .hero-image{height:220px}
-  .slider-hero,.hero-slide{min-height:620px}
+  .hero-slide{grid-template-columns:1fr;gap:24px;padding:55px 55px 75px}
+  .hero-image{height:260px}
+  .slider-hero,.hero-slide{min-height:670px}
+  .hero-controls{right:20px}.hero-progress{width:180px}
 }
 @media(max-width:600px){
-  .hero-slide{padding:55px 38px 70px}
-  .hero-slide h1{font-size:2.45rem}
-  .hero-image{height:190px}
-  .slider-hero,.hero-slide{min-height:590px}
-  .hero-arrow{width:38px;height:38px}.hero-prev{left:8px}.hero-next{right:8px}
+  .slider-hero{margin:12px 4%;min-height:680px}
+  .hero-slide{padding:45px 25px 85px;min-height:680px}
+  .hero-copy h1{font-size:2.55rem}
+  .hero-image{height:210px}
+  .hero-trust{flex-wrap:wrap}
+  .hero-progress{left:25px;bottom:28px;width:130px}
+  .hero-controls{bottom:20px}
 }
 .product-card{
   transition:transform .22s ease, box-shadow .22s ease;

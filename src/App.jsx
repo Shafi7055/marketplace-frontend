@@ -111,17 +111,30 @@ function Cart({ cart, setCart }) {
 function Checkout({ cart, setCart, user }) {
   const [address,setAddress]=useState({name:"",phone:"",address:"",city:"",postalCode:""});
   const [message,setMessage]=useState("");
+  const [paymentMethod,setPaymentMethod]=useState("cod");
   const navigate=useNavigate();
   const submit=async e=>{
-    e.preventEvent?.(); e.preventDefault();
+    e.preventDefault();
     if(!cart.length){setMessage("Cart is empty");return;}
     const store=cart[0].product.store?._id;
     const items=cart.map(i=>({product:i.product._id,name:i.product.name,price:i.product.discountedPrice||i.product.price,quantity:i.quantity}));
     const total=items.reduce((s,i)=>s+i.price*i.quantity,0);
-    try{await api.post("/orders",{store,items,address,total}); setCart([]); localStorage.removeItem("gb_cart"); setMessage("Order placed successfully"); setTimeout(()=>navigate("/customer"),800);}catch(e){setMessage(e.message||"Could not place order");}
+    try{
+      const {data:order}=await api.post("/orders",{store,items,address,total});
+      if(paymentMethod==="stripe"){
+        const {data}=await api.post("/payments/checkout-session",{orderId:order._id});
+        if(data.url){window.location.assign(data.url);return;}
+      }
+      setCart([]); localStorage.removeItem("gb_cart"); setMessage("Order placed successfully"); setTimeout(()=>navigate("/customer"),800);
+    }catch(e){setMessage(e.message||"Could not place order");}
   };
   if(!user) return <Navigate to="/login"/>;
-  return <section className="checkout"><form onSubmit={submit}><h1>Delivery address</h1>{message&&<div className="alert">{message}</div>}<input required placeholder="Full name" value={address.name} onChange={e=>setAddress({...address,name:e.target.value})}/><input required placeholder="Phone" value={address.phone} onChange={e=>setAddress({...address,phone:e.target.value})}/><input required placeholder="Address" value={address.address} onChange={e=>setAddress({...address,address:e.target.value})}/><input required placeholder="City" value={address.city} onChange={e=>setAddress({...address,city:e.target.value})}/><input placeholder="Postal code" value={address.postalCode} onChange={e=>setAddress({...address,postalCode:e.target.value})}/><button>Place COD order</button></form></section>;
+  return <section className="checkout"><form onSubmit={submit}><h1>Delivery address</h1>{message&&<div className="alert">{message}</div>}<input required placeholder="Full name" value={address.name} onChange={e=>setAddress({...address,name:e.target.value})}/><input required placeholder="Phone" value={address.phone} onChange={e=>setAddress({...address,phone:e.target.value})}/><input required placeholder="Address" value={address.address} onChange={e=>setAddress({...address,address:e.target.value})}/><input required placeholder="City" value={address.city} onChange={e=>setAddress({...address,city:e.target.value})}/><input placeholder="Postal code" value={address.postalCode} onChange={e=>setAddress({...address,postalCode:e.target.value})}/><label className="payment-choice"><input type="radio" checked={paymentMethod==="cod"} onChange={()=>setPaymentMethod("cod")}/> Cash on Delivery</label><label className="payment-choice"><input type="radio" checked={paymentMethod==="stripe"} onChange={()=>setPaymentMethod("stripe")}/> Pay securely with Stripe</label><button>{paymentMethod==="stripe"?"Continue to Stripe":"Place COD order"}</button></form></section>;
+}
+
+function PaymentResult({ success, setCart }) {
+  useEffect(()=>{ if(success){ setCart([]); localStorage.removeItem("gb_cart"); } },[success,setCart]);
+  return <section className="empty"><h1>{success?"Payment successful":"Payment cancelled"}</h1><p>{success?"Stripe payment is being confirmed. Your order will update from the webhook.":"No charge was completed. You can return to checkout."}</p><Link to={success?"/customer":"/checkout"}>{success?"View dashboard":"Return to checkout"}</Link></section>;
 }
 
 function Stats({ endpoint }) {
@@ -220,6 +233,8 @@ export default function App() {
       <Route path="/register" element={<Auth mode="register"/>}/>
       <Route path="/cart" element={<Cart cart={cart} setCart={setCart}/>}/>
       <Route path="/checkout" element={<Checkout cart={cart} setCart={setCart} user={user}/>}/>
+      <Route path="/payment/success" element={<PaymentResult success setCart={setCart}/>}/>
+      <Route path="/payment/cancel" element={<PaymentResult success={false} setCart={setCart}/>}/>
       <Route path="/admin" element={<Protected user={user} roles={["admin"]}><Dashboard user={user}/></Protected>}/>
       <Route path="/manager" element={<Protected user={user} roles={["manager"]}><Dashboard user={user}/></Protected>}/>
       <Route path="/customer" element={<Protected user={user} roles={["customer"]}><Dashboard user={user}/></Protected>}/>

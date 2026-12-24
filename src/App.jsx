@@ -1,11 +1,19 @@
 import React, { useEffect, useState } from "react";
 import { Link, Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
-import { motion } from "framer-motion";
-import { Leaf, ShoppingCart, Menu, Search, Minus, Plus, Trash2, Bot, Send } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Leaf, ShoppingCart, Menu, Search, Minus, Plus, Trash2, Bot, Send, ChevronLeft, ChevronRight } from "lucide-react";
 import api from "./api";
 
 const money = value => `৳${Number(value || 0).toLocaleString()}`;
 const storedUser = () => { try { return JSON.parse(localStorage.getItem("gb_user")); } catch { return null; } };
+const demoProducts = [
+  { _id:"demo-eggs", name:"Farm Fresh Eggs", category:"Eggs", unit:"12 pcs", price:240, discountedPrice:210, stock:48, image:"https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f", store:{name:"Fresh Valley Market"} },
+  { _id:"demo-rice", name:"Premium Rice", category:"Rice", unit:"5 kg", price:720, discountedPrice:680, stock:30, image:"https://images.unsplash.com/photo-1586201375761-83865001e31c", store:{name:"Fresh Valley Market"} },
+  { _id:"demo-tomatoes", name:"Red Tomatoes", category:"Vegetables", unit:"1 kg", price:90, discountedPrice:75, stock:18, image:"https://images.unsplash.com/photo-1546094096-0df4bcaaa337", store:{name:"Fresh Valley Market"} },
+  { _id:"demo-bananas", name:"Fresh Bananas", category:"Fruits", unit:"12 pcs", price:140, discountedPrice:120, stock:35, image:"https://images.unsplash.com/photo-1603833665858-e61d17a86224", store:{name:"Fresh Valley Market"} },
+  { _id:"demo-milk", name:"Whole Milk", category:"Dairy", unit:"1 litre", price:110, discountedPrice:95, stock:22, image:"https://images.unsplash.com/photo-1550583724-b2692b85b150", store:{name:"Fresh Valley Market"} },
+  { _id:"demo-bread", name:"Brown Bread", category:"Bakery", unit:"1 loaf", price:130, discountedPrice:110, stock:10, image:"https://images.unsplash.com/photo-1509440159596-0249088772ff", store:{name:"Fresh Valley Market"} }
+];
 
 function Navbar({ user, cartCount }) {
   const [open, setOpen] = useState(false);
@@ -46,12 +54,36 @@ function ProductCard({ product, add }) {
 }
 
 function Home({ add }) {
-  const [products, setProducts] = useState([]);
-  useEffect(() => { api.get("/products?limit=8").then(r => setProducts(r.data.products)).catch(() => setProducts([])); }, []);
+  const [products, setProducts] = useState(demoProducts);
+  const [heroIndex,setHeroIndex]=useState(0);
+  const heroSlides=[
+    {eyebrow:"Freshness delivered",title:"Groceries that make every day better.",description:"Shop quality produce and everyday essentials from trusted local stores.",image:"https://images.unsplash.com/photo-1542838132-92c53300491e",accent:"100% fresh picks"},
+    {eyebrow:"Seasonal savings",title:"Fill every basket for less.",description:"Discover everyday value, weekly specials, and quality groceries in one place.",image:"https://images.unsplash.com/photo-1543168256-418811576931",accent:"Save on weekly essentials"},
+    {eyebrow:"From store to doorstep",title:"Fresh groceries, delivered with care.",description:"Choose from trusted stores and get your household favourites brought home.",image:"https://images.unsplash.com/photo-1542838132-92c53300491e",accent:"Fast local delivery"}
+  ];
+  useEffect(() => { api.get("/products?limit=8").then(r => setProducts(r.data.products?.length ? r.data.products : demoProducts)).catch(() => setProducts(demoProducts)); }, []);
+  useEffect(() => {
+    const timer=setInterval(()=>setHeroIndex(index=>(index+1)%heroSlides.length),6000);
+    return ()=>clearInterval(timer);
+  },[]);
+  const slide=heroSlides[heroIndex];
   return <>
-    <header className="hero"><motion.div initial={{ opacity: 0, y: 25 }} animate={{ opacity: 1, y: 0 }}>
-      <span className="eyebrow">Freshness delivered</span><h1>Groceries that make every day better.</h1><p>Shop quality produce and everyday essentials from trusted local stores.</p><Link className="primary" to="/shop">Shop now</Link>
-    </motion.div><div className="hero-art"><Leaf /><span>100% fresh picks</span></div></header>
+    <header className="hero slider-hero">
+      <AnimatePresence mode="wait">
+        <motion.div className="hero-slide" key={heroIndex} initial={{ opacity:0, x:55 }} animate={{ opacity:1, x:0 }} exit={{ opacity:0, x:-55 }} transition={{ duration:.55,ease:"easeOut" }}>
+          <motion.div className="hero-copy" initial={{ opacity:0,y:22 }} animate={{ opacity:1,y:0 }} transition={{ delay:.12 }}>
+            <span className="eyebrow">{slide.eyebrow}</span><h1>{slide.title}</h1><p>{slide.description}</p><Link className="primary" to="/shop">Shop now</Link>
+          </motion.div>
+          <motion.div className="hero-image" animate={{ scale:[1,1.025,1] }} transition={{ duration:6,repeat:Infinity }}>
+            <img src={slide.image} alt="Fresh groceries"/>
+            <span>{slide.accent}</span>
+          </motion.div>
+        </motion.div>
+      </AnimatePresence>
+      <button className="hero-arrow hero-prev" onClick={()=>setHeroIndex(index=>(index-1+heroSlides.length)%heroSlides.length)} aria-label="Previous slide"><ChevronLeft/></button>
+      <button className="hero-arrow hero-next" onClick={()=>setHeroIndex(index=>(index+1)%heroSlides.length)} aria-label="Next slide"><ChevronRight/></button>
+      <div className="hero-dots">{heroSlides.map((_,index)=><button key={index} className={heroIndex===index?"active":""} onClick={()=>setHeroIndex(index)} aria-label={`Show slide ${index+1}`}/>)}</div>
+    </header>
     <section><div className="section-title"><div><small>Marketplace</small><h2>Featured groceries</h2></div><Link to="/shop">Explore all →</Link></div>
       {products.length ? <div className="grid">{products.map(p => <ProductCard key={p._id} product={p} add={add}/>)}</div> : <div className="empty">No featured products yet.</div>}
     </section>
@@ -60,11 +92,11 @@ function Home({ add }) {
 }
 
 function Shop({ add }) {
-  const [data, setData] = useState({ products: [], pages: 1 });
+  const [data, setData] = useState({ products: demoProducts, pages: 1 });
   const [search,setSearch]=useState("");
   const [category,setCategory]=useState("");
   const [page,setPage]=useState(1);
-  useEffect(() => { api.get("/products", { params: { search, category, page, limit: 12 } }).then(r => setData(r.data)).catch(() => setData({products:[],pages:1})); }, [search,category,page]);
+  useEffect(() => { api.get("/products", { params: { search, category, page, limit: 12 } }).then(r => setData(r.data.products?.length ? r.data : {products:demoProducts,pages:1})).catch(() => setData({products:demoProducts,pages:1})); }, [search,category,page]);
   return <section><div className="section-title"><div><small>All groceries</small><h1>Shop fresh</h1></div></div>
     <div className="filters"><label><Search/><input value={search} onChange={e=>{setSearch(e.target.value);setPage(1)}} placeholder="Search groceries"/></label><select value={category} onChange={e=>{setCategory(e.target.value);setPage(1)}}><option value="">All categories</option>{["Eggs","Rice","Vegetables","Fruits","Dairy","Bakery"].map(c=><option key={c}>{c}</option>)}</select></div>
     {data.products.length ? <><div className="grid">{data.products.map(p => <ProductCard key={p._id} product={p} add={add}/>)}</div><div className="pagination">{Array.from({length:data.pages},(_,i)=><button className={page===i+1?"active":""} onClick={()=>setPage(i+1)} key={i}>{i+1}</button>)}</div></> : <div className="empty">No products match your search.</div>}

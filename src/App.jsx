@@ -195,6 +195,8 @@ function Dashboard({ user }) {
   const [products,setProducts]=useState([]);
   const [tab,setTab]=useState("overview");
   const [product,setProduct]=useState({name:"",description:"",image:"",category:"Vegetables",unit:"1 kg",price:"",discountedPrice:"",stock:""});
+  const [imageFile,setImageFile]=useState(null);
+  const [uploadingImage,setUploadingImage]=useState(false);
   const [message,setMessage]=useState("");
   const admin=user?.role==="admin";
   const manager=user?.role==="manager";
@@ -214,9 +216,25 @@ function Dashboard({ user }) {
   const updateOrder=async (id,status)=>{await api.patch(`/orders/${id}/status`,{status});load();};
   const cancelOrder=async id=>{await api.patch(`/orders/${id}/cancel`);load();};
   const saveProduct=async e=>{
-    e.preventDefault();setMessage("");
-    try{await api.post("/products",{...product,price:Number(product.price),discountedPrice:Number(product.discountedPrice)||undefined,stock:Number(product.stock)});setMessage("Product added");setProduct({name:"",description:"",image:"",category:"Vegetables",unit:"1 kg",price:"",discountedPrice:"",stock:""});load();}
-    catch(error){setMessage(error.message||"Could not add product");}
+    e.preventDefault();
+    setMessage("");
+    try{
+      let image=product.image;
+      if(imageFile){
+        setUploadingImage(true);
+        const form=new FormData();
+        form.append("image",imageFile);
+        const uploaded=await api.post("/uploads/image",form,{headers:{"Content-Type":"multipart/form-data"}});
+        image=uploaded.data.url;
+      }
+      if(!image) throw new Error("Upload a product image or provide an image URL");
+      await api.post("/products",{...product,image,price:Number(product.price),discountedPrice:Number(product.discountedPrice)||undefined,stock:Number(product.stock)});
+      setMessage("Product added");
+      setProduct({name:"",description:"",image:"",category:"Vegetables",unit:"1 kg",price:"",discountedPrice:"",stock:""});
+      setImageFile(null);
+      load();
+    }catch(error){setMessage(error.message||"Could not add product");}
+    finally{setUploadingImage(false);}
   };
   const deleteProduct=async id=>{await api.delete(`/products/${id}`);load();};
 
@@ -229,7 +247,18 @@ function Dashboard({ user }) {
     {tab==="orders"&&<>{orders.length?ordersTable(!admin&&!manager,manager):<div className="empty">No orders yet.</div>}</>}
     {tab==="managers"&&<div className="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Action</th></tr></thead><tbody>{managers.map(m=><tr key={m._id}><td>{m.name}</td><td>{m.email}</td><td>{m.active?"Active":"Inactive"}</td><td><button onClick={()=>toggleManager(m._id)}>{m.active?"Deactivate":"Activate"}</button></td></tr>)}</tbody></table></div>}
     {tab==="transactions"&&<div className="table-wrap"><table><thead><tr><th>Transaction</th><th>Order</th><th>Customer</th><th>Amount</th><th>Status</th></tr></thead><tbody>{transactions.map(t=><tr key={t._id}><td>{t.transactionId||"—"}</td><td>{t.orderNumber}</td><td>{t.customer?.name||"—"}</td><td>{money(t.total)}</td><td>{t.paymentStatus}</td></tr>)}</tbody></table></div>}
-    {tab==="products"&&<><h2>My store products</h2><div className="grid manager-products">{products.map(p=><article className="product-card" key={p._id}><img src={p.image} alt={p.name}/><div className="product-body"><h3>{p.name}</h3><p>{p.stock} {p.unit} · {money(p.discountedPrice||p.price)}</p><button onClick={()=>deleteProduct(p._id)}>Delete</button></div></article>)}</div><h2>Add product</h2>{message&&<div className="alert">{message}</div>}<form className="product-form" onSubmit={saveProduct}>{Object.entries({name:"Product name",description:"Description",image:"Image URL",category:"Category",unit:"Unit",price:"Price",discountedPrice:"Discounted price",stock:"Stock"}).map(([key,label])=><input required={["name","category","unit","price","stock"].includes(key)} key={key} value={product[key]} placeholder={label} onChange={e=>setProduct({...product,[key]:e.target.value})}/>)}<button>Add product</button></form></>}
+    {tab==="products"&&<>
+      <h2>My store products</h2>
+      <div className="grid manager-products">{products.map(p=><article className="product-card" key={p._id}><img src={p.image} alt={p.name}/><div className="product-body"><h3>{p.name}</h3><p>{p.stock} {p.unit} · {money(p.discountedPrice||p.price)}</p><button onClick={()=>deleteProduct(p._id)}>Delete</button></div></article>)}</div>
+      <h2>Add product</h2>
+      {message&&<div className="alert">{message}</div>}
+      <form className="product-form" onSubmit={saveProduct}>
+        {Object.entries({name:"Product name",description:"Description",category:"Category",unit:"Unit",price:"Price",discountedPrice:"Discounted price",stock:"Stock"}).map(([key,label])=><input required={["name","category","unit","price","stock"].includes(key)} key={key} value={product[key]} placeholder={label} onChange={e=>setProduct({...product,[key]:e.target.value})}/>)}
+        <label className="image-upload-field"><span>Upload product/dish image</span><input required={!product.image&&!imageFile} type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setImageFile(e.target.files?.[0]||null)}/></label>
+        <input value={product.image} placeholder="Or paste an image URL" onChange={e=>setProduct({...product,image:e.target.value})}/>
+        <button disabled={uploadingImage}>{uploadingImage?"Uploading image…":"Add product"}</button>
+      </form>
+    </>}
   </section>;
 }
 

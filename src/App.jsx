@@ -286,13 +286,24 @@ function Protected({ user, roles, children }) {
 export default function App() {
   const [user,setUser]=useState(storedUser);
   const [cart,setCart]=useState(()=>{try{return JSON.parse(localStorage.getItem("gb_cart"))||[];}catch{return[];}});
+  const [cartMessage,setCartMessage]=useState("");
   useEffect(()=>localStorage.setItem("gb_cart",JSON.stringify(cart)),[cart]);
-  const add=product=>setCart(items=>{
-    const found=items.find(i=>i.product._id===product._id);
-    return found?items.map(i=>i.product._id===product._id?{...i,quantity:i.quantity+1}:i):[...items,{product,quantity:1}];
-  });
+  const add=product=>{
+    if(!product) return;
+    const productId=product._id || product.id;
+    if(!productId) return;
+    setCart(items=>{
+      const found=items.find(i=>(i.product._id||i.product.id)===productId);
+      return found
+        ? items.map(i=>(i.product._id||i.product.id)===productId ? {...i,quantity:i.quantity+1} : i)
+        : [...items,{product:{...product,_id:productId},quantity:1}];
+    });
+    setCartMessage(`${product.name || "Product"} added to cart`);
+    window.clearTimeout(window.__greenBasketCartToast);
+    window.__greenBasketCartToast=window.setTimeout(()=>setCartMessage(""),2200);
+  };
   const count=cart.reduce((sum,i)=>sum+i.quantity,0);
-  return <><Navbar user={user} cartCount={count}/><main>
+  return <><Navbar user={user} cartCount={count}/>{cartMessage&&<div className="cart-toast" role="status">{cartMessage}</div>}<main>
     <Routes>
       <Route path="/" element={<Home add={add}/>}/>
       <Route path="/shop" element={<Shop add={add}/>}/>

@@ -190,6 +190,8 @@ function Stats({ endpoint }) {
 
 function Dashboard({ user, add }) {
   const [orders,setOrders]=useState([]);
+  const [ordersLoaded,setOrdersLoaded]=useState(false);
+  const [ordersError,setOrdersError]=useState("");
   const [managers,setManagers]=useState([]);
   const [transactions,setTransactions]=useState([]);
   const [products,setProducts]=useState([]);
@@ -202,12 +204,28 @@ function Dashboard({ user, add }) {
   const admin=user?.role==="admin";
   const manager=user?.role==="manager";
 
+  const loadOrders=()=>{
+    setOrdersLoaded(false);
+    api.get("/orders/mine")
+      .then(r=>{setOrders(r.data);setOrdersError("");})
+      .catch(error=>setOrdersError(error.message||"Could not load orders."))
+      .finally(()=>setOrdersLoaded(true));
+  };
   const load=()=>{
-    api.get("/orders/mine").then(r=>setOrders(r.data)).catch(()=>setOrders([]));
+    loadOrders();
     if(admin){api.get("/admin/managers").then(r=>setManagers(r.data)).catch(()=>setManagers([]));api.get("/admin/transactions").then(r=>setTransactions(r.data)).catch(()=>setTransactions([]));}
     if(manager){api.get("/products/manager/mine").then(r=>setProducts(r.data)).catch(()=>setProducts([]));}
   };
   useEffect(load,[]);
+  useEffect(()=>{
+    const refreshOrders=()=>{if(document.visibilityState!=="hidden")loadOrders();};
+    window.addEventListener("focus",refreshOrders);
+    document.addEventListener("visibilitychange",refreshOrders);
+    return ()=>{
+      window.removeEventListener("focus",refreshOrders);
+      document.removeEventListener("visibilitychange",refreshOrders);
+    };
+  },[]);
   useEffect(()=>{
     if(user?.role!=="customer") return undefined;
     let active=true;
@@ -260,12 +278,13 @@ function Dashboard({ user, add }) {
   const deleteProduct=async id=>{await api.delete(`/products/${id}`);load();};
 
   const ordersTable=(canCancel=false,canUpdate=false)=><div className="table-wrap"><table><thead><tr><th>Order</th><th>Store</th><th>Total</th><th>Payment</th><th>Status</th><th></th></tr></thead><tbody>{orders.map(o=><tr key={o._id}><td>{o.orderNumber}</td><td>{o.store?.name||"—"}</td><td>{money(o.total)}</td><td>{o.paymentStatus}</td><td>{o.status}</td><td>{canCancel&&["Pending","Processing"].includes(o.status)&&<button onClick={()=>cancelOrder(o._id)}>Cancel</button>}{canUpdate&&<select defaultValue={o.status} onChange={e=>updateOrder(o._id,e.target.value)}>{["Pending","Processing","Confirm","Ready for Delivery","Out for Delivery","Delivered","Cancelled"].map(s=><option key={s}>{s}</option>)}</select>}</td></tr>)}</tbody></table></div>;
+  const ordersContent=(canCancel=false,canUpdate=false)=>ordersError?<div className="alert">{ordersError} <button onClick={loadOrders}>Retry</button></div>:!ordersLoaded?<div className="empty">Loading orders…</div>:orders.length?ordersTable(canCancel,canUpdate):<div className="empty">No orders yet.</div>;
 
   return <section className="dashboard">
     <div className="dash-head"><small>{admin?"Administration":manager?"Store operations":"My account"}</small><h1>{admin?"Admin dashboard":manager?"Manager dashboard":"Customer dashboard"}</h1></div>
     <div className="dashboard-tabs">{["overview","orders",...(admin?["managers","transactions"]:manager?["products"]:user?.role==="customer"?["products"]:[])].map(t=><button className={tab===t?"active":""} onClick={()=>setTab(t)} key={t}>{t==="products"&&user?.role==="customer"?"shop products":t}</button>)}</div>
-    {tab==="overview"&&<><Stats endpoint={admin?"/dashboard/admin":manager?"/dashboard/manager":"/orders/mine"}/><h2>Recent orders</h2>{orders.length?ordersTable(!admin&&!manager,manager):<div className="empty">No orders yet.</div>}{user?.role==="customer"&&<><div className="section-title customer-catalog-title"><div><small>Just added</small><h2>New in the marketplace</h2></div><button className="outline" onClick={()=>setTab("products")}>Browse products</button></div>{catalog.length?<div className="grid">{catalog.slice(0,4).map(p=><ProductCard key={p._id} product={p} add={add}/>)}</div>:<div className="empty">No products available right now.</div>}</>}</>}
-    {tab==="orders"&&<>{orders.length?ordersTable(!admin&&!manager,manager):<div className="empty">No orders yet.</div>}</>}
+    {tab==="overview"&&<><Stats endpoint={admin?"/dashboard/admin":manager?"/dashboard/manager":"/orders/mine"}/><h2>Recent orders</h2>{ordersContent(!admin&&!manager,manager)}{user?.role==="customer"&&<><div className="section-title customer-catalog-title"><div><small>Just added</small><h2>New in the marketplace</h2></div><button className="outline" onClick={()=>setTab("products")}>Browse products</button></div>{catalog.length?<div className="grid">{catalog.slice(0,4).map(p=><ProductCard key={p._id} product={p} add={add}/>)}</div>:<div className="empty">No products available right now.</div>}</>}</>}
+    {tab==="orders"&&ordersContent(!admin&&!manager,manager)}
     {tab==="managers"&&<div className="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Action</th></tr></thead><tbody>{managers.map(m=><tr key={m._id}><td>{m.name}</td><td>{m.email}</td><td>{m.active?"Active":"Inactive"}</td><td><button onClick={()=>toggleManager(m._id)}>{m.active?"Deactivate":"Activate"}</button></td></tr>)}</tbody></table></div>}
     {tab==="transactions"&&<div className="table-wrap"><table><thead><tr><th>Transaction</th><th>Order</th><th>Customer</th><th>Amount</th><th>Status</th></tr></thead><tbody>{transactions.map(t=><tr key={t._id}><td>{t.transactionId||"—"}</td><td>{t.orderNumber}</td><td>{t.customer?.name||"—"}</td><td>{money(t.total)}</td><td>{t.paymentStatus}</td></tr>)}</tbody></table></div>}
     {tab==="products"&&user?.role==="customer"&&(catalog.length?<div className="grid">{catalog.map(p=><ProductCard key={p._id} product={p} add={add}/>)}</div>:<div className="empty">No products available right now.</div>)}

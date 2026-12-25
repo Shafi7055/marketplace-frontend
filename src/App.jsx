@@ -141,10 +141,42 @@ function Auth({ mode }) {
 }
 
 function Cart({ cart, setCart }) {
+  const [itemToRemove,setItemToRemove]=useState(null);
+  useEffect(()=>{
+    if(!itemToRemove) return undefined;
+    const closeOnEscape=event=>{if(event.key==="Escape")setItemToRemove(null);};
+    window.addEventListener("keydown",closeOnEscape);
+    return ()=>window.removeEventListener("keydown",closeOnEscape);
+  },[itemToRemove]);
   const change=(id,delta)=>setCart(items=>items.map(i=>i.product._id===id?{...i,quantity:Math.max(1,i.quantity+delta)}:i));
-  const remove=id=>setCart(items=>items.filter(i=>i.product._id!==id));
+  const remove=()=>{
+    setCart(items=>items.filter(i=>i.product._id!==itemToRemove.product._id));
+    setItemToRemove(null);
+  };
   const total=cart.reduce((s,i)=>s+(i.product.discountedPrice||i.product.price)*i.quantity,0);
-  return <section><div className="section-title"><div><small>Your basket</small><h1>My cart</h1></div></div>{cart.length?<><div className="cart-list">{cart.map(i=><div className="cart-row" key={i.product._id}><img src={i.product.image} alt=""/><div><h3>{i.product.name}</h3><small>{i.product.store?.name}</small></div><div className="qty"><button onClick={()=>change(i.product._id,-1)}><Minus/></button><b>{i.quantity}</b><button onClick={()=>change(i.product._id,1)}><Plus/></button></div><b>{money((i.product.discountedPrice||i.product.price)*i.quantity)}</b><button className="remove" onClick={()=>remove(i.product._id)}><Trash2/></button></div>)}</div><aside className="summary"><h3>Cart summary</h3><p><span>Items</span><b>{cart.reduce((s,i)=>s+i.quantity,0)}</b></p><p><span>Total</span><b>{money(total)}</b></p><Link className="primary" to="/checkout">Proceed to checkout</Link></aside></>:<div className="empty">Your cart is empty. <Link to="/shop">Browse products</Link></div>}</section>;
+  return <section>
+    <div className="section-title"><div><small>Your basket</small><h1>My cart</h1></div></div>
+    {cart.length?<>
+      <div className="cart-list">{cart.map(i=><div className="cart-row" key={i.product._id}>
+        <img src={i.product.image} alt=""/>
+        <div><h3>{i.product.name}</h3><small>{i.product.store?.name}</small></div>
+        <div className="qty"><button aria-label={`Decrease ${i.product.name} quantity`} onClick={()=>change(i.product._id,-1)}><Minus/></button><b>{i.quantity}</b><button aria-label={`Increase ${i.product.name} quantity`} onClick={()=>change(i.product._id,1)}><Plus/></button></div>
+        <b>{money((i.product.discountedPrice||i.product.price)*i.quantity)}</b>
+        <button className="remove" aria-label={`Remove ${i.product.name} from cart`} onClick={()=>setItemToRemove(i)}><Trash2/></button>
+      </div>)}</div>
+      <aside className="summary"><h3>Cart summary</h3><p><span>Items</span><b>{cart.reduce((s,i)=>s+i.quantity,0)}</b></p><p><span>Total</span><b>{money(total)}</b></p><Link className="primary" to="/checkout">Proceed to checkout</Link></aside>
+    </>:<div className="empty">Your cart is empty. <Link to="/shop">Browse products</Link></div>}
+    {itemToRemove&&<div className="cart-modal-backdrop" onClick={event=>{if(event.target===event.currentTarget)setItemToRemove(null);}}>
+      <div className="cart-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="remove-item-title" aria-describedby="remove-item-description">
+        <h2 id="remove-item-title">Remove item?</h2>
+        <p id="remove-item-description">Remove {itemToRemove.product.name} from your cart?</p>
+        <div className="cart-confirm-actions">
+          <button className="cart-cancel-button" autoFocus onClick={()=>setItemToRemove(null)}>Keep item</button>
+          <button className="cart-delete-button" onClick={remove}>Remove item</button>
+        </div>
+      </div>
+    </div>}
+  </section>;
 }
 
 function Checkout({ cart, setCart, user }) {

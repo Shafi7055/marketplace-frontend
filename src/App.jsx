@@ -188,11 +188,12 @@ function Stats({ endpoint }) {
   return <div className="stats">{Object.entries(stats).map(([k,v])=><div key={k}><small>{k.replace(/([A-Z])/g," $1")}</small><b>{/sales|revenue/i.test(k) ? money(v) : v}</b></div>)}</div>;
 }
 
-function Dashboard({ user }) {
+function Dashboard({ user, add }) {
   const [orders,setOrders]=useState([]);
   const [managers,setManagers]=useState([]);
   const [transactions,setTransactions]=useState([]);
   const [products,setProducts]=useState([]);
+  const [catalog,setCatalog]=useState([]);
   const [tab,setTab]=useState("overview");
   const [product,setProduct]=useState({name:"",description:"",image:"",category:"Vegetables",unit:"1 kg",price:"",discountedPrice:"",stock:""});
   const [imageFile,setImageFile]=useState(null);
@@ -207,6 +208,26 @@ function Dashboard({ user }) {
     if(manager){api.get("/products/manager/mine").then(r=>setProducts(r.data)).catch(()=>setProducts([]));}
   };
   useEffect(load,[]);
+  useEffect(()=>{
+    if(user?.role!=="customer") return undefined;
+    let active=true;
+    const refreshCatalog=()=>{
+      if(document.visibilityState==="hidden") return;
+      api.get("/products",{params:{page:1,limit:8,refresh:Date.now()},headers:{"Cache-Control":"no-cache"}})
+        .then(r=>{if(active)setCatalog(r.data.products||[]);})
+        .catch(()=>{if(active)setCatalog([]);});
+    };
+    refreshCatalog();
+    const interval=window.setInterval(refreshCatalog,15000);
+    window.addEventListener("focus",refreshCatalog);
+    document.addEventListener("visibilitychange",refreshCatalog);
+    return ()=>{
+      active=false;
+      window.clearInterval(interval);
+      window.removeEventListener("focus",refreshCatalog);
+      document.removeEventListener("visibilitychange",refreshCatalog);
+    };
+  },[user?.role]);
 
   const toggleManager=async id=>{
     const managerItem=managers.find(m=>m._id===id);
@@ -242,11 +263,12 @@ function Dashboard({ user }) {
 
   return <section className="dashboard">
     <div className="dash-head"><small>{admin?"Administration":manager?"Store operations":"My account"}</small><h1>{admin?"Admin dashboard":manager?"Manager dashboard":"Customer dashboard"}</h1></div>
-    <div className="dashboard-tabs">{["overview","orders",...(admin?["managers","transactions"]:manager?["products"]:[])].map(t=><button className={tab===t?"active":""} onClick={()=>setTab(t)} key={t}>{t}</button>)}</div>
-    {tab==="overview"&&<><Stats endpoint={admin?"/dashboard/admin":manager?"/dashboard/manager":"/orders/mine"}/><h2>Recent orders</h2>{orders.length?ordersTable(!admin&&!manager,manager):<div className="empty">No orders yet.</div>}</>}
+    <div className="dashboard-tabs">{["overview","orders",...(admin?["managers","transactions"]:manager?["products"]:user?.role==="customer"?["products"]:[])].map(t=><button className={tab===t?"active":""} onClick={()=>setTab(t)} key={t}>{t==="products"&&user?.role==="customer"?"shop products":t}</button>)}</div>
+    {tab==="overview"&&<><Stats endpoint={admin?"/dashboard/admin":manager?"/dashboard/manager":"/orders/mine"}/><h2>Recent orders</h2>{orders.length?ordersTable(!admin&&!manager,manager):<div className="empty">No orders yet.</div>}{user?.role==="customer"&&<><div className="section-title customer-catalog-title"><div><small>Just added</small><h2>New in the marketplace</h2></div><button className="outline" onClick={()=>setTab("products")}>Browse products</button></div>{catalog.length?<div className="grid">{catalog.slice(0,4).map(p=><ProductCard key={p._id} product={p} add={add}/>)}</div>:<div className="empty">No products available right now.</div>}</>}</>}
     {tab==="orders"&&<>{orders.length?ordersTable(!admin&&!manager,manager):<div className="empty">No orders yet.</div>}</>}
     {tab==="managers"&&<div className="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Action</th></tr></thead><tbody>{managers.map(m=><tr key={m._id}><td>{m.name}</td><td>{m.email}</td><td>{m.active?"Active":"Inactive"}</td><td><button onClick={()=>toggleManager(m._id)}>{m.active?"Deactivate":"Activate"}</button></td></tr>)}</tbody></table></div>}
     {tab==="transactions"&&<div className="table-wrap"><table><thead><tr><th>Transaction</th><th>Order</th><th>Customer</th><th>Amount</th><th>Status</th></tr></thead><tbody>{transactions.map(t=><tr key={t._id}><td>{t.transactionId||"—"}</td><td>{t.orderNumber}</td><td>{t.customer?.name||"—"}</td><td>{money(t.total)}</td><td>{t.paymentStatus}</td></tr>)}</tbody></table></div>}
+    {tab==="products"&&user?.role==="customer"&&(catalog.length?<div className="grid">{catalog.map(p=><ProductCard key={p._id} product={p} add={add}/>)}</div>:<div className="empty">No products available right now.</div>)}
     {tab==="products"&&<>
       <h2>My store products</h2>
       <div className="grid manager-products">{products.map(p=><article className="product-card" key={p._id}><img src={p.image} alt={p.name}/><div className="product-body"><h3>{p.name}</h3><p>{p.stock} {p.unit} · {money(p.discountedPrice||p.price)}</p><button onClick={()=>deleteProduct(p._id)}>Delete</button></div></article>)}</div>
@@ -314,9 +336,9 @@ export default function App() {
       <Route path="/checkout" element={<Checkout cart={cart} setCart={setCart} user={user}/>}/>
       <Route path="/payment/success" element={<PaymentResult success setCart={setCart}/>}/>
       <Route path="/payment/cancel" element={<PaymentResult success={false} setCart={setCart}/>}/>
-      <Route path="/admin" element={<Protected user={user} roles={["admin"]}><Dashboard user={user}/></Protected>}/>
-      <Route path="/manager" element={<Protected user={user} roles={["manager"]}><Dashboard user={user}/></Protected>}/>
-      <Route path="/customer" element={<Protected user={user} roles={["customer"]}><Dashboard user={user}/></Protected>}/>
+      <Route path="/admin" element={<Protected user={user} roles={["admin"]}><Dashboard user={user} add={add}/></Protected>}/>
+      <Route path="/manager" element={<Protected user={user} roles={["manager"]}><Dashboard user={user} add={add}/></Protected>}/>
+      <Route path="/customer" element={<Protected user={user} roles={["customer"]}><Dashboard user={user} add={add}/></Protected>}/>
       <Route path="*" element={<section className="empty"><h1>404</h1><p>Page not found.</p><Link to="/">Go home</Link></section>}/>
     </Routes>
   </main><Assistant/><Footer/></>;

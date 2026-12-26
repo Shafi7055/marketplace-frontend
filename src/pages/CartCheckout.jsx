@@ -131,10 +131,11 @@ export function Checkout({ cart, setCart, user }) {
       if (paymentMethod === "stripe") {
         try {
           const { data } = await api.post("/payments/checkout-session", { orderId: order._id });
-          if (data.url) {
-            window.location.assign(data.url);
-            return;
+          if (typeof data?.url !== "string" || !data.url) {
+            throw new Error("Stripe did not return a checkout URL. Please try again or contact support.");
           }
+          window.location.assign(data.url);
+          return;
         } catch (stripeErr) {
           toast.error(stripeErr.message || "Stripe checkout is not configured. Order saved as Unpaid.");
           setCart([]);

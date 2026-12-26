@@ -52,6 +52,7 @@ export default function Dashboard({ user, setUser, add, cart, decrease, requestR
     storeAddress: ""
   });
   const [savingProfile, setSavingProfile] = useState(false);
+  const [profileImageFile, setProfileImageFile] = useState(null);
 
   const admin = user?.role === "admin";
   const manager = user?.role === "manager";
@@ -247,9 +248,19 @@ export default function Dashboard({ user, setUser, add, cart, decrease, requestR
     e.preventDefault();
     setSavingProfile(true);
     try {
-      const { data } = await api.patch("/auth/profile", profileForm);
+      let photoURL = profileForm.photoURL.trim();
+      if (profileImageFile) {
+        const form = new FormData();
+        form.append("image", profileImageFile);
+        const uploaded = await api.post("/uploads/image", form, { headers: { "Content-Type": "multipart/form-data" } });
+        photoURL = uploaded.data.url;
+      }
+
+      const { data } = await api.patch("/auth/profile", { ...profileForm, photoURL });
       setUser(data.user);
       localStorage.setItem("gb_user", JSON.stringify(data.user));
+      setProfileForm(current => ({ ...current, photoURL: data.user.photoURL || photoURL }));
+      setProfileImageFile(null);
       toast.success("Profile updated successfully!");
       if (manager) loadStats();
     } catch (err) {
@@ -734,6 +745,17 @@ export default function Dashboard({ user, setUser, add, cart, decrease, requestR
               <span>Photo URL</span>
               <input placeholder="https://..." value={profileForm.photoURL} onChange={e => setProfileForm({ ...profileForm, photoURL: e.target.value })} />
             </label>
+            {manager && (
+              <label className="image-upload-field span-2">
+                <span>Upload Profile Image (JPG, PNG, WebP)</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={e => setProfileImageFile(e.target.files?.[0] || null)}
+                />
+                {profileImageFile && <small>Selected: {profileImageFile.name}</small>}
+              </label>
+            )}
             {manager && (
               <>
                 <label className="field">

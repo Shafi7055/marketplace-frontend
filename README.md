@@ -24,6 +24,12 @@
 3. Run `npm run dev` (starts on `http://localhost:3000`).
 4. Run `npm run build` to build for production.
 
+## Deployment
+
+1. Import `Shafi7055/marketplace-frontend` into Vercel with the project root set to the repository root. Vercel uses `npm run build` and the `dist` output; `vercel.json` configures SPA route rewrites.
+2. Set `VITE_API_URL` in the Vercel project environment variables to the deployed backend URL followed by `/api` (for example, `https://your-api.onrender.com/api`) for Production, Preview, and Development as needed.
+3. Redeploy after setting the environment variable. The backend's Render `CLIENT_URL` must be set to this Vercel site's origin, without a trailing slash.
+
 ## npm Packages Used
 
 - `react`, `react-dom`, `react-router-dom`

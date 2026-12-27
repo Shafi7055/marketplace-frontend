@@ -1,41 +1,82 @@
-# GreenBasket — Smart Grocery Marketplace (Frontend)
+# GreenBasket — Smart Grocery Marketplace
 
-**Purpose:** Responsive React + Vite client for **GreenBasket**, enabling customers to browse groceries, search/filter/paginate, chat with an AI grocery assistant, manage carts, pay via Stripe or Cash on Delivery, and track orders — alongside full Store Manager and Admin dashboards with live charts.
+A responsive grocery marketplace where customers can discover products, manage a cart, and continue to hosted Stripe Checkout or choose cash on delivery. Store managers and administrators have dashboards for products, orders, and platform operations.
 
-**Live URL:** _Add your deployed frontend URL here (e.g., https://your-app.vercel.app)_
+| App | URL |
+| --- | --- |
+| Live storefront | [marketplace-frontend-c874.vercel.app](https://marketplace-frontend-c874.vercel.app/) |
+| Backend API | [greenbasket-api-ao3v.onrender.com](https://greenbasket-api-ao3v.onrender.com/api) |
 
-## Key Features
+## Features
 
-- **Modern Animated Home Page:** 3-slide grocery hero carousel, dynamic Featured Products, Special Offers section, Shop by Category, Why Choose GreenBasket, and How GreenBasket Works with Framer Motion viewport transitions.
-- **Shop & Advanced Filtering:** Live search, category filter, price range, in-stock and on-offer toggles, sorting, skeleton loaders, empty states, and pagination.
-- **Auth & Role Routing:** Login/Register with inline password validation, Forgot Password dialog, Google Sign-In button, protected routes with reload persistence (`/auth/me`), and post-login redirect back to intended product pages.
-- **Shopping Cart & Checkout:** Quantity controls, confirmation dialog on remove, live navbar badge, delivery address form, subtotal/discount/delivery breakdown, Cash on Delivery & Stripe Checkout, and `/payment/success`, `/payment/fail`, `/payment/cancel` pages.
-- **Role-Based Dashboards with Charts:**
-  - **Admin:** 8 dynamic stats, revenue area chart, orders bar chart, manage store managers, filterable transactions table, profile management.
-  - **Store Manager:** 8 dynamic stats, stock pie chart, orders bar chart, full My Store CRUD (Add/Edit/Delete with ImgBB upload), order status control, profile & store settings.
-  - **Customer:** Aggregated stats, orders chart, order history with cancel action, live marketplace preview, profile management.
-- **AI Grocery Assistant:** Floating chatbot powered by the backend Gemini API endpoint with quick prompt chips and loading/error handling.
-- **Production SPA Routing:** Includes `vercel.json` and `public/_redirects` so route reloads never 404.
+- **Explore and search:** Product catalog with category, price, availability, discount, sorting, and pagination controls.
+- **Shopping and checkout:** Persistent cart, server-verified order totals, delivery details, Cash on Delivery, and redirect to Stripe-hosted Checkout.
+- **Role-based dashboards:** Separate customer, store manager, and administrator experiences, including analytics and order status management.
+- **Product management:** Store managers manage their assigned store; administrators can add products to a selected store.
+- **AI grocery assistant:** Ask grocery questions and get catalog-aware shopping suggestions through the backend.
+- **Authentication:** Email/password and Google Sign-In, protected routes, and role-aware navigation.
+- **Responsive interface:** Mobile-friendly layouts, loading states, informative empty states, and animated sections.
 
-## Setup
+## Tech Stack
 
-1. Copy `.env.example` to `.env` and set `VITE_API_URL` (and optionally `VITE_GOOGLE_CLIENT_ID`).
-2. Run `npm install`.
-3. Run `npm run dev` (starts on `http://localhost:3000`).
-4. Run `npm run build` to build for production.
+- React 18 and React Router
+- Vite
+- Axios
+- Framer Motion
+- Recharts
+- Lucide React
+- React Hot Toast
+
+## Run Locally
+
+### 1. Start the backend
+
+Follow the setup steps in the [backend README](../marketplace-backend/README.md). The default local API address is `http://localhost:8011/api`.
+
+### 2. Configure and start the frontend
+
+```bash
+npm install
+```
+
+Create a local `.env` from `.env.example` and configure:
+
+```dotenv
+VITE_API_URL=http://localhost:8011/api
+VITE_GOOGLE_CLIENT_ID=your-google-oauth-client-id
+```
+
+Then run:
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). To create and preview a production build:
+
+```bash
+npm run build
+npm run preview
+```
+
+## Environment Variables
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `VITE_API_URL` | Yes | Backend API base URL, including `/api`. |
+| `VITE_GOOGLE_CLIENT_ID` | For Google Sign-In | Google OAuth client ID used by the browser sign-in flow. |
+
+Only public client configuration belongs in Vite variables. Never put server secrets, such as Stripe or Gemini keys, in the frontend environment.
 
 ## Deployment
 
-1. Import `Shafi7055/marketplace-frontend` into Vercel with the project root set to the repository root. Vercel uses `npm run build` and the `dist` output; `vercel.json` configures SPA route rewrites.
-2. Set `VITE_API_URL` in the Vercel project environment variables to the deployed backend URL followed by `/api` (for example, `https://your-api.onrender.com/api`) for Production, Preview, and Development as needed.
-3. Redeploy after setting the environment variable. The backend's Render `CLIENT_URL` must be set to this Vercel site's origin, without a trailing slash.
+The frontend is configured for Vercel and SPA route rewrites are defined in [`vercel.json`](./vercel.json).
 
-## npm Packages Used
+1. Deploy this repository to Vercel with the repository root as the project root.
+2. Set `VITE_API_URL` to the deployed backend URL followed by `/api`.
+3. If enabling Google Sign-In, set `VITE_GOOGLE_CLIENT_ID` and configure the matching authorized origins in Google Cloud.
+4. Redeploy after changing environment variables. Set the backend's `CLIENT_URL` to the deployed frontend origin.
 
-- `react`, `react-dom`, `react-router-dom`
-- `axios`
-- `framer-motion`
-- `lucide-react`
-- `recharts`
-- `react-hot-toast`
-- `vite`, `@vitejs/plugin-react`
+## Related Repository
+
+- [GreenBasket backend API](https://github.com/Shafi7055/marketplace-backend)

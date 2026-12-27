@@ -34,6 +34,8 @@ export default function Dashboard({ user, setUser, add, cart, decrease, requestR
   const [ordersLoaded, setOrdersLoaded] = useState(false);
   const [ordersError, setOrdersError] = useState("");
   const [managers, setManagers] = useState([]);
+  const [stores, setStores] = useState([]);
+  const [adminStoreId, setAdminStoreId] = useState("");
   const [transactions, setTransactions] = useState([]);
   const [txFilter, setTxFilter] = useState("");
   const [products, setProducts] = useState([]);
@@ -128,6 +130,13 @@ export default function Dashboard({ user, setUser, add, cart, decrease, requestR
     loadOrders();
     if (admin) {
       api.get("/admin/managers").then(r => setManagers(r.data || [])).catch(() => setManagers([]));
+      api.get("/admin/stores")
+        .then(r => {
+          const availableStores = r.data || [];
+          setStores(availableStores);
+          setAdminStoreId(current => current || availableStores[0]?._id || "");
+        })
+        .catch(() => setStores([]));
       loadTransactions(txFilter);
     }
     if (manager) loadManagerProducts();
@@ -177,6 +186,7 @@ export default function Dashboard({ user, setUser, add, cart, decrease, requestR
   const startEditProduct = p => {
     setEditingId(p._id);
     setImageFile(null);
+    if (admin && p.store?._id) setAdminStoreId(p.store._id);
     setProductForm({
       name: p.name || "",
       description: p.description || "",
@@ -208,10 +218,12 @@ export default function Dashboard({ user, setUser, add, cart, decrease, requestR
         image = uploaded.data.url;
       }
       if (!image) throw new Error("Please upload a product image or provide an image URL.");
+      if (admin && !adminStoreId) throw new Error("Select a store before adding a product.");
 
       const payload = {
         ...productForm,
         image,
+        ...(admin ? { store: adminStoreId } : {}),
         price: Number(productForm.price),
         discountedPrice: productForm.discountedPrice !== "" ? Number(productForm.discountedPrice) : null,
         stock: Number(productForm.stock)
@@ -222,11 +234,11 @@ export default function Dashboard({ user, setUser, add, cart, decrease, requestR
         toast.success("Product updated successfully!");
       } else {
         await api.post("/products", payload);
-        toast.success("Product added to your store!");
+        toast.success("Product added successfully!");
       }
       resetProductForm();
       loadAll();
-      switchTab("products");
+      switchTab(admin ? "overview" : "products");
     } catch (err) {
       toast.error(err.message || "Could not save product.");
     } finally {
@@ -308,6 +320,7 @@ export default function Dashboard({ user, setUser, add, cart, decrease, requestR
   const tabs = admin
     ? [
         ["overview", "Overview"],
+        ["add-product", "Add Product"],
         ["managers", "Manage Store Managers"],
         ["transactions", "Manage Transactions"],
         ["orders", "All Orders"],
@@ -645,17 +658,28 @@ export default function Dashboard({ user, setUser, add, cart, decrease, requestR
         </>
       )}
 
-      {tab === "add-product" && manager && (
+      {tab === "add-product" && (manager || admin) && (
         <div className="form-panel">
           <div className="section-title sub-title">
             <h2>{editingId ? "Edit Product" : "Add New Product"}</h2>
             {editingId && <button className="outline-btn" onClick={resetProductForm}>Cancel edit</button>}
           </div>
+          {admin && stores.length === 0 && <div className="alert">No stores are available. Create a store before adding products.</div>}
           <form className="product-form" onSubmit={saveProduct}>
-            <label className="field">
-              <span>Store Name</span>
-              <input value={store?.name || "Assigned store"} readOnly disabled />
-            </label>
+            {admin ? (
+              <label className="field">
+                <span>Store</span>
+                <select required value={adminStoreId} onChange={e => setAdminStoreId(e.target.value)}>
+                  <option value="">Select a store</option>
+                  {stores.map(s => <option key={s._id} value={s._id}>{s.name}</option>)}
+                </select>
+              </label>
+            ) : (
+              <label className="field">
+                <span>Store Name</span>
+                <input value={store?.name || "Assigned store"} readOnly disabled />
+              </label>
+            )}
             <label className="field">
               <span>Category</span>
               <select value={productForm.category} onChange={e => setProductForm({ ...productForm, category: e.target.value })}>
@@ -695,7 +719,7 @@ export default function Dashboard({ user, setUser, add, cart, decrease, requestR
               <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setImageFile(e.target.files?.[0] || null)} />
               {imageFile && <small>Selected: {imageFile.name}</small>}
             </label>
-            <button type="submit" className="primary submit-btn span-2" disabled={savingProduct}>
+            <button type="submit" className="primary submit-btn span-2" disabled={savingProduct || (admin && stores.length === 0)}>
               {savingProduct && <Loader2 size={16} className="spin" />}
               {editingId ? "Save Changes" : "Add Product"}
             </button>
